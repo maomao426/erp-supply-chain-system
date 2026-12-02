@@ -1,0 +1,84 @@
+# =========================================================
+# 企业 ERP 供应链管理系统 - 容器编排
+# 启动: docker compose up -d --build
+# 访问: http://localhost (前端) / http://localhost:8000/docs (后端 API)
+# =========================================================
+version: "3.9"
+
+services:
+  # -------------------------------------------------------
+  # MySQL 数据库
+  # -------------------------------------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: erp-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      MYSQL_DATABASE: ${DB_NAME:-erp}
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p$${DB_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - erp-network
+
+  # -------------------------------------------------------
+  # 后端 API (FastAPI + Alembic 自动迁移)
+  # -------------------------------------------------------
+  backend:
+    build: ./backend
+    container_name: erp-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD must be set}
+      - DB_NAME=${DB_NAME:-erp}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set}
+      - JWT_ALGORITHM=HS256
+      - JWT_EXPIRE_MINUTES=1440
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost,http://localhost:5173}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_API_URL=${LLM_API_URL:-https://api.deepseek.com/chat/completions}
+      - LLM_MODEL=${LLM_MODEL:-deepseek-chat}
+    # 启动前先执行数据库迁移, 再启动 uvicorn
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - erp-network
+
+  # -------------------------------------------------------
+  # 前端 (Vite 构建 + Nginx 托管, 反向代理 /api 到 backend)
+  # -------------------------------------------------------
+  frontend:
+    build: ./frontend
+    container_name: erp-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - erp-network
+
+volumes:
+  mysql-data:
+    driver: local
+
+networks:
+  erp-network:
+    driver: bridge

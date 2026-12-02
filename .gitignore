@@ -1,0 +1,50 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+*.log.*
+
+# Database
+*.db
+*.sqlite3
+*.sql
+
+# Frontend
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Runtime data
+exports/*
+!exports/.gitkeep
+
+logs/*
+!logs/.gitkeep
+
+uploads/*
+!uploads/.gitkeep
+
+# Database backups
+*.bak
+*.dump
+*.backup
+
+# Secrets and certificates
+*.pem
+*.key

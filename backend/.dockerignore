@@ -1,0 +1,36 @@
+# 虚拟环境 (镜像内重新安装, 不复制本地)
+.venv/
+venv/
+env/
+
+# 缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# 版本控制 / IDE
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# 本地环境文件 (由 docker-compose env 注入)
+.env
+.env.local
+
+# 日志
+*.log
+*.err.log
+uvicorn.log*
+
+# 临时脚本 / 测试
+test_db.py
+verify_tables.py
+init_permissions.py
+insert_menus.py
+
+# 构建产物
+build/
+dist/
+*.egg-info/
